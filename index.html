@@ -227,17 +227,23 @@ const MAP = [
   { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], shoot: ['KeyF', 'Space'], pass: ['KeyG'], steal: ['ShiftLeft', 'KeyE'] },
   { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], shoot: ['Enter', 'NumpadEnter', 'Period', 'Numpad0'], pass: ['Slash', 'ControlRight'], steal: ['ShiftRight', 'Comma'] },
 ];
+// 1-player mode: both key sets work, and Right Shift passes instead of stealing.
+const SOLO = {};
+for (const k in MAP[0]) SOLO[k] = MAP[0][k].concat(MAP[1][k]).filter(c => c !== 'ShiftRight');
+SOLO.pass.push('ShiftRight');
 const GAME_KEYS = new Set(Object.values(MAP[0]).flat().concat(Object.values(MAP[1]).flat()));
+const activeMaps = () => (G.mode === '2p' ? MAP : [SOLO]);
 function teamOfKey(code) {
-  for (let m = 0; m < 2; m++) for (const k in MAP[m]) if (MAP[m][k].includes(code)) return G.mode === '2p' ? m : 0;
+  const maps = activeMaps();
+  for (let m = 0; m < maps.length; m++) for (const k in maps[m]) if (maps[m][k].includes(code)) return m;
   return -1;
 }
 function actionOfKey(code) {
-  for (let m = 0; m < 2; m++) for (const k in MAP[m]) if (MAP[m][k].includes(code)) return k;
+  for (const map of activeMaps()) for (const k in map) if (map[k].includes(code)) return k;
   return null;
 }
 function ctrl(team) {
-  const maps = G.mode === '2p' ? [MAP[team]] : [MAP[0], MAP[1]];
+  const maps = G.mode === '2p' ? [MAP[team]] : [SOLO];
   const on = a => maps.some(m => m[a].some(c => keys.has(c)));
   return { up: on('up'), down: on('down'), left: on('left'), right: on('right'), shoot: on('shoot'),
     shootPress: press[team].shoot, passPress: press[team].pass, stealPress: press[team].steal };
@@ -1222,10 +1228,10 @@ function updateMenuText() {
     $('keysBox').innerHTML =
       `<div><b>Skate</b>${K('W')}${K('A')}${K('S')}${K('D')} or arrow keys</div>` +
       `<div><b>Shoot</b>Hold ${K('Space')} or ${K('F')} to power up, release to fire</div>` +
-      `<div><b>Pass / switch skater</b>${K('G')}</div>` +
-      `<div><b>Steal / check</b>${K('Shift')} — next to the puck it steals; lunge into anyone to knock them down</div>` +
+      `<div><b>Pass / switch skater</b>${K('G')} or ${K('Right Shift')}</div>` +
+      `<div><b>Steal / check</b>${K('Left Shift')} — next to the puck it steals; lunge into anyone to knock them down</div>` +
       `<div><b>Camera</b>${K('C')} — broadcast, close or overhead</div><div><b>Pause / sound</b>${K('P')} / ${K('M')}</div>`;
-    $('hint').innerHTML = `Skate ${K('WASD')}/${K('Arrows')} · Shoot ${K('Space')} (hold) · Pass/switch ${K('G')} · Steal/check ${K('Shift')} · Camera ${K('C')} · Pause ${K('P')} · Sound ${K('M')}`;
+    $('hint').innerHTML = `Skate ${K('WASD')}/${K('Arrows')} · Shoot ${K('Space')} (hold) · Pass/switch ${K('G')}/${K('R-Shift')} · Steal/check ${K('L-Shift')} · Camera ${K('C')} · Pause ${K('P')} · Sound ${K('M')}`;
   } else {
     $('keysBox').innerHTML =
       `<div><b style="color:#f87171">Red — P1</b>Skate ${K('W')}${K('A')}${K('S')}${K('D')}<br>Shoot ${K('F')} or ${K('Space')} (hold)<br>Pass / switch ${K('G')}<br>Steal / check ${K('L-Shift')}</div>` +

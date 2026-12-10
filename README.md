@@ -20,8 +20,8 @@ Two skaters and a goalie a side. Steal the puck, check opponents into the boards
 |---|---|---|
 | Skate | W A S D | Arrow keys |
 | Shoot (hold to charge) | Space / F | Enter / . |
-| Pass / switch skater | G | / or Right Ctrl |
-| Steal / body check | Left Shift / E | Right Shift / , |
+| Pass / switch skater | G (1-player: also Right Shift) | / or Right Ctrl |
+| Steal / body check | Left Shift / E | Right Shift / , (2-player only) |
 | Change camera | C | |
 | Pause | P / Esc | |
 | Sound on/off | M | |
