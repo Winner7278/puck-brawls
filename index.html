@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Puck Brawls</title>
-<meta name="description" content="A top-down arcade ice hockey brawler. Two skaters and a goalie per side skate, pass, steal, body-check and charge up shots. Play the CPU or a friend on one keyboard.">
+<meta name="description" content="A 3D arcade ice hockey brawler. Two skaters and a goalie per side skate, pass, steal, body-check and charge up shots. Play the CPU or a friend on one keyboard.">
 <style>
 :root{--bg:#0b1220;--panel:#111a2e;--line:#22304d;--text:#e5ecf6;--muted:#8a9bb8;--red:#e23d3d;--blue:#2f6fe4;--p1:#facc15;--p2:#22d3ee}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:14px}
-#wrap{width:min(1040px,100%,calc((100vh - 150px) * 1000 / 520))}
+#wrap{width:min(1100px,100%,calc((100vh - 150px) * 16 / 9))}
 .board{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:var(--panel);border:1px solid var(--line);border-bottom:none;border-radius:12px 12px 0 0;padding:8px 18px;gap:12px}
 .team{display:flex;align-items:center;gap:12px}
 .team.right{justify-content:flex-end}
@@ -21,9 +21,9 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 .mid{text-align:center;min-width:130px}
 .clock{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .period{font-size:11px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
-#stage{position:relative;width:100%;aspect-ratio:1000/520;background:#0f172a;border:1px solid var(--line);border-radius:0 0 12px 12px;overflow:hidden}
+#stage{position:relative;width:100%;aspect-ratio:16/9;background:#0b1220;border:1px solid var(--line);border-radius:0 0 12px 12px;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
-.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,13,25,.74);backdrop-filter:blur(2px)}
+.overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(8,13,25,.62);backdrop-filter:blur(2px)}
 .hidden{display:none!important}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 24px;width:min(580px,94%);max-height:96%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 .eyebrow{font-size:11px;letter-spacing:.18em;color:var(--muted)}
@@ -46,6 +46,20 @@ kbd{display:inline-block;background:#0b1220;border:1px solid #2a3a5e;border-bott
 .btns .go{margin-bottom:0}
 .record{font-size:12px;color:var(--muted);margin:-6px 0 12px}
 #codeText{width:100%;height:min(52vh,420px);background:#0b1220;color:#cbd5e1;border:1px solid #2a3a5e;border-radius:8px;padding:10px;font:12px/1.45 ui-monospace,Menlo,monospace;resize:vertical;white-space:pre}
+.banner{position:absolute;left:0;right:0;z-index:2;pointer-events:none;text-align:center}
+.banner .bs:empty{display:none}
+.banner.goal{top:26%}
+.banner.goal .bm{font:900 clamp(44px,10vw,110px)/1 system-ui,sans-serif;-webkit-text-stroke:3px #fff;text-shadow:0 8px 40px rgba(0,0,0,.45);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.banner.goal .bs{margin-top:8px;font-weight:800;font-size:20px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.banner.small{top:9%}
+.banner.inter{top:40%}
+.banner.small .bm,.banner.inter .bm{display:inline-block;background:rgba(15,23,42,.85);color:#fff;font-weight:800;font-size:20px;padding:7px 20px;border-radius:10px;letter-spacing:.04em}
+.banner.inter .bm{font-size:30px;padding:10px 26px}
+.banner.inter .bs{margin-top:8px;font-weight:700;color:#fff;text-shadow:0 2px 8px #000}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.cambtn{position:absolute;top:10px;right:10px;z-index:3;background:rgba(15,23,42,.75);border:1px solid #2a3a5e;color:var(--text);font:inherit;font-size:12px;padding:5px 10px;border-radius:8px;cursor:pointer}
+.cambtn:hover{border-color:#4a6194}
+.err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted)}
 @media (max-width:600px){.board{padding:6px 10px;gap:6px}.score{font-size:26px;min-width:28px}.tname{font-size:11px}.keys{grid-template-columns:1fr}}
 </style>
 </head>
@@ -66,10 +80,12 @@ kbd{display:inline-block;background:#0b1220;border:1px solid #2a3a5e;border-bott
   </div>
   <div id="stage">
     <canvas id="cv"></canvas>
+    <div id="banner" class="banner hidden"><div class="bm" id="bm"></div><div class="bs" id="bs"></div></div>
+    <button id="camBtn" class="cambtn">Camera: Broadcast <kbd>C</kbd></button>
 
     <div id="menu" class="overlay">
       <div class="card">
-        <div class="eyebrow">ARCADE ICE HOCKEY</div>
+        <div class="eyebrow">3D ARCADE ICE HOCKEY</div>
         <h1>Puck Brawls</h1>
         <p class="lead">Two skaters and a goalie a side. Steal it, check them into the boards, bury it. Three periods, sudden-death overtime if it's tied.</p>
         <div class="label">Mode</div>
@@ -100,7 +116,7 @@ kbd{display:inline-block;background:#0b1220;border:1px solid #2a3a5e;border-bott
     <div id="code" class="overlay hidden">
       <div class="card" style="width:min(820px,96%)">
         <h2>Game code</h2>
-        <p class="lead">This is the whole game in one file. Copy it, paste it into a new file named <b>puck-brawls.html</b>, and open that file in your browser.</p>
+        <p class="lead">This is the whole game in one file. Copy it, paste it into a new file named <b>puck-brawls.html</b>, and open that file in your browser (it needs internet to load the 3D engine).</p>
         <textarea id="codeText" readonly spellcheck="false">Loading…</textarea>
         <div class="btns" style="margin-top:12px"><button class="go" id="copyBtn">Copy code</button><button class="go alt" id="codeClose">Close</button></div>
       </div>
@@ -126,16 +142,19 @@ kbd{display:inline-block;background:#0b1220;border:1px solid #2a3a5e;border-bott
   <div class="hint" id="hint"></div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
 'use strict';
 // ---------- constants ----------
+// The game is simulated on a flat 1000 x 520 rink (x across, y down the screen).
+// The 3D view maps game (x, y) to world (x - 500, height, y - 260).
 const W = 1000, H = 520;
 const RK = { l: 20, t: 20, r: 980, b: 500, R: 96 };
 const CX = 500, CY = 260;
 const GL = [90, 910];            // goal line x: team 0 defends left, team 1 defends right
 const MOUTH = [222, 298];
-const NET_D = 28;
+const NET_D = 28, NET_H = 34;
 const TEAM = [
   { name: 'RED',  color: '#e23d3d', dark: '#8f1d1d' },
   { name: 'BLUE', color: '#2f6fe4', dark: '#173d86' },
@@ -178,7 +197,7 @@ function place(s, x, y) { s.x = x; s.y = y; s.vx = s.vy = 0; s.fx = dir(s.team);
 
 function newGame() {
   G.score = [0, 0]; G.shots = [0, 0]; G.hits = [0, 0]; G.period = 1; G.clock = G.perLen; G.ot = false;
-  G.parts = []; G.shake = 0;
+  clearParts(); G.shake = 0;
   G.human = [true, G.mode === '2p'];
   G.skaters = [[makeSkater(0, 9), makeSkater(0, 17)], [makeSkater(1, 8), makeSkater(1, 22)]];
   G.goalies = [makeGoalie(0, 31), makeGoalie(1, 35)];
@@ -261,18 +280,29 @@ const sfx = {
 };
 
 // ---------- effects (particles, pop-up text, screen shake) ----------
-function burst(x, y, n, colors, spd, life = 0.6, size = 2.5) {
+// Particles live on the rink (x, y) and also have a height h so confetti can fly up and fall.
+function burst(x, y, n, colors, spd, life = 0.6, size = 2.5, up = 120) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, v = spd * (0.3 + Math.random() * 0.7);
-    G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.4), max: life,
+    G.parts.push({ x, y, h: 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: up * (0.4 + Math.random() * 0.6),
+      life: life * (0.6 + Math.random() * 0.4), max: life,
       color: colors[(Math.random() * colors.length) | 0], size: size * (0.6 + Math.random() * 0.8), spin: Math.random() * 6 });
   }
 }
-function popText(x, y, text, color) { G.parts.push({ x, y, vx: 0, vy: -40, life: 1, max: 1, text, color }); }
+function popText(x, y, text, color) { G.parts.push({ x, y, h: 58, vx: 0, vy: 0, vh: 0, life: 1, max: 1, text, color }); }
+function dropPart(q) { if (q.mesh && scene) scene.remove(q.mesh); q.mesh = null; }
+function clearParts() { for (const q of G.parts) dropPart(q); G.parts = []; }
 function updateParts(dt) {
-  const f = Math.pow(0.08, dt);
-  for (const q of G.parts) { q.x += q.vx * dt; q.y += q.vy * dt; if (!q.text) { q.vx *= f; q.vy *= f; } q.life -= dt; }
-  G.parts = G.parts.filter(q => q.life > 0);
+  const f = Math.pow(0.15, dt);
+  for (const q of G.parts) {
+    q.life -= dt;
+    if (q.text) { q.h += 30 * dt; continue; }
+    q.x += q.vx * dt; q.y += q.vy * dt;
+    q.vh -= 520 * dt; q.h += q.vh * dt;
+    if (q.h < 0.5) { q.h = 0.5; q.vh *= -0.3; q.vx *= 0.6; q.vy *= 0.6; }
+    q.vx *= f; q.vy *= f;
+  }
+  if (G.parts.some(q => q.life <= 0)) G.parts = G.parts.filter(q => (q.life > 0 ? true : (dropPart(q), false)));
   G.shake = Math.max(0, G.shake - dt * 28);
 }
 
@@ -351,7 +381,7 @@ function shoot(s, ax, ay, power) {
   s.fx = ax; s.fy = ay;
   release(s, ax, ay, 380 + 640 * power, 0.25);
   s.pickCD = 0.35; G.puck.sog = false; sfx.shot(power);
-  if (power > 0.85) { G.shake = Math.max(G.shake, 3); burst(G.puck.x, G.puck.y, 8, ['#ffffff', '#cfe3ff'], 140, 0.4, 2); }
+  if (power > 0.85) { G.shake = Math.max(G.shake, 3); burst(G.puck.x, G.puck.y, 10, ['#ffffff', '#cfe3ff'], 140, 0.45, 2, 90); }
 }
 function passPuck(s) {
   const m = mateOf(s);
@@ -386,8 +416,8 @@ function bodyCheck(a, v) {
   }
   G.hits[a.team]++; G.shake = Math.max(G.shake, 7); sfx.hit();
   const mx = (a.x + v.x) / 2, my = (a.y + v.y) / 2;
-  burst(mx, my, 18, ['#ffffff', '#cfe3ff', '#9cc3ff'], 170);
-  popText(mx, my - 22, ['BIG HIT!', 'CRUNCH!', 'BOOM!', 'CHECKED!'][(Math.random() * 4) | 0], TEAM[a.team].color);
+  burst(mx, my, 22, ['#ffffff', '#cfe3ff', '#9cc3ff'], 170, 0.7, 2.5, 160);
+  popText(mx, my, ['BIG HIT!', 'CRUNCH!', 'BOOM!', 'CHECKED!'][(Math.random() * 4) | 0], TEAM[a.team].color);
 }
 function switchSel(team) { G.sel[team] = mateOf(G.sel[team]); }
 
@@ -612,7 +642,7 @@ function step(dt) {
       const toward = out === 1 ? p.vx < -150 : p.vx > 150;
       if (toward && !p.sog && p.last && p.last.team !== g.team) {
         G.shots[1 - g.team]++; p.sog = true;
-        popText(g.x + out * 10, g.y - 30, 'SAVE!', '#0f172a');
+        popText(g.x + out * 10, g.y, 'SAVE!', '#0f172a');
       }
       const vn = p.vx * nx + p.vy * ny;
       if (vn < 0) { p.vx -= 1.35 * vn * nx; p.vy -= 1.35 * vn * ny; }
@@ -675,7 +705,7 @@ function goalScored(team, net) {
   G.state = 'goal'; G.timer = 2.4;
   G.next = G.ot ? 'over' : 'faceoff';
   G.shake = 12;
-  burst(GL[net] + dir(net) * 6, CY, 80, [TEAM[team].color, TEAM[team].color, '#ffffff', '#facc15'], 380, 1.6, 3.5);
+  burst(GL[net] + dir(net) * 10, CY, 110, [TEAM[team].color, TEAM[team].color, '#ffffff', '#facc15'], 300, 2.2, 3.5, 420);
   sfx.horn();
 }
 const ORD = ['1st', '2nd', '3rd'];
@@ -723,14 +753,19 @@ function gameOver() {
   show('over');
 }
 
-// ---------- rendering ----------
-let cv = null, ctx = null, dpr = 1, scale = 1;
-function resize() {
-  const st = document.getElementById('stage');
-  dpr = window.devicePixelRatio || 1;
-  cv.width = Math.round(st.clientWidth * dpr); cv.height = Math.round(st.clientHeight * dpr);
-  scale = cv.width / W;
-}
+// =====================================================================
+// ---------- 3D rendering (Three.js) ----------
+// =====================================================================
+let scene = null, camera = null, renderer = null, ctx = null;
+const M = { skaters: [[], []], goalies: [], puck: null, trail: [], crowd: null, crowdBase: [] };
+const camLook = window.THREE ? new THREE.Vector3() : null;
+let camMode = 0;
+const CAMS = ['Broadcast', 'Close', 'Overhead'];
+try { camMode = Math.min(2, Math.max(0, +localStorage.getItem('puckBrawlsCam') || 0)); } catch (e) {}
+
+const wx = x => x - CX, wz = y => y - CY;   // game -> world
+
+// Flat 2D drawing used only to paint the ice markings into a texture.
 function rinkPath() {
   const { l, t, r, b, R } = RK;
   ctx.beginPath();
@@ -746,179 +781,400 @@ function circle(x, y, r, fill, stroke, lw) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
 }
 function drawRink() {
-  ctx.fillStyle = '#0f172a'; ctx.fillRect(-20, -20, W + 40, H + 40);
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
   rinkPath();
   const gr = ctx.createRadialGradient(CX, CY, 50, CX, CY, 560);
   gr.addColorStop(0, '#f7fbff'); gr.addColorStop(1, '#dfeaf5');
   ctx.fillStyle = gr; ctx.fill();
   ctx.save(); rinkPath(); ctx.clip();
-  // blue lines & red line
   ctx.fillStyle = 'rgba(47,111,228,.75)'; ctx.fillRect(345, 0, 10, H); ctx.fillRect(645, 0, 10, H);
   ctx.fillStyle = 'rgba(226,61,61,.7)'; ctx.fillRect(CX - 3, 0, 6, H);
   ctx.fillStyle = 'rgba(226,61,61,.6)'; ctx.fillRect(GL[0] - 1, 0, 2, H); ctx.fillRect(GL[1] - 1, 0, 2, H);
-  // center circle
   circle(CX, CY, 60, null, 'rgba(47,111,228,.7)', 2.5); circle(CX, CY, 4, 'rgba(47,111,228,.9)');
-  // end-zone circles
   for (const [x, y] of [[190, 150], [190, 370], [810, 150], [810, 370]]) {
     circle(x, y, 46, null, 'rgba(226,61,61,.55)', 2); circle(x, y, 5, 'rgba(226,61,61,.8)');
   }
   for (const [x, y] of [[400, 150], [400, 370], [600, 150], [600, 370]]) circle(x, y, 4, 'rgba(226,61,61,.7)');
-  // creases
   for (let k = 0; k < 2; k++) {
     ctx.beginPath();
     if (k === 0) ctx.arc(GL[0], CY, 46, -Math.PI / 2, Math.PI / 2); else ctx.arc(GL[1], CY, 46, Math.PI / 2, Math.PI * 1.5);
     ctx.closePath(); ctx.fillStyle = 'rgba(96,165,250,.28)'; ctx.fill();
     ctx.strokeStyle = 'rgba(226,61,61,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
   }
-  // centre ice word
-  ctx.fillStyle = 'rgba(15,23,42,.07)'; ctx.font = '900 32px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(15,23,42,.08)'; ctx.font = '900 32px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('PUCK BRAWLS', CX, CY + 105);
+  // faint skate scratches
+  ctx.strokeStyle = 'rgba(148,163,184,.12)'; ctx.lineWidth = 0.6;
+  for (let i = 0; i < 160; i++) {
+    const x = rnd(30, 970), y = rnd(30, 490), a = rnd(0, Math.PI), L = rnd(10, 50);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * L / 2 + rnd(-6, 6), y + Math.sin(a) * L / 2 + rnd(-6, 6), x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.stroke();
+  }
   ctx.restore();
-  // boards
-  rinkPath(); ctx.lineWidth = 7; ctx.strokeStyle = '#f1f5f9'; ctx.stroke();
-  rinkPath(); ctx.lineWidth = 2; ctx.strokeStyle = '#64748b'; ctx.stroke();
 }
-function drawNets() {
-  for (let k = 0; k < 2; k++) {
-    const [x0, x1] = netRect(k), y0 = MOUTH[0], y1 = MOUTH[1];
-    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-    ctx.strokeStyle = 'rgba(100,116,139,.45)'; ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = x0 + 6; x < x1; x += 6) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
-    for (let y = y0 + 6; y < y1; y += 6) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
-    ctx.stroke();
-    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    if (k === 0) { ctx.moveTo(x1, y0); ctx.lineTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); }
-    else { ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(x0, y1); }
-    ctx.stroke();
-  }
+
+// Rounded-rink outline, grown outward by m, in world (x, z) coordinates.
+function rrPath(P, m) {
+  const L = RK.l - CX - m, Rr = RK.r - CX + m, T = RK.t - CY - m, B = RK.b - CY + m, R = RK.R + m;
+  P.moveTo(L + R, T); P.lineTo(Rr - R, T); P.absarc(Rr - R, T + R, R, -Math.PI / 2, 0, false);
+  P.lineTo(Rr, B - R); P.absarc(Rr - R, B - R, R, 0, Math.PI / 2, false);
+  P.lineTo(L + R, B); P.absarc(L + R, B - R, R, Math.PI / 2, Math.PI, false);
+  P.lineTo(L, T + R); P.absarc(L + R, T + R, R, Math.PI, Math.PI * 1.5, false);
+  return P;
 }
-function drawSkater(s) {
-  const T = TEAM[s.team], hum = G.human[s.team] && G.sel[s.team] === s && G.state !== 'menu';
-  const fx = s.fx, fy = s.fy, px = -fy, py = fx;
-  circle(s.x + 2, s.y + 3, s.r, 'rgba(15,23,42,.18)');
-  if (hum) {
-    const col = G.mode === '2p' ? (s.team === 0 ? '#eab308' : '#06b6d4') : '#eab308';
-    circle(s.x, s.y, s.r + 6, null, col, 2.5);
-    ctx.beginPath();
-    ctx.moveTo(s.x + fx * (s.r + 13), s.y + fy * (s.r + 13));
-    ctx.lineTo(s.x + fx * (s.r + 7) + px * 5, s.y + fy * (s.r + 7) + py * 5);
-    ctx.lineTo(s.x + fx * (s.r + 7) - px * 5, s.y + fy * (s.r + 7) - py * 5);
-    ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+// A wall following the rink outline between offsets m0..m1, from height y0 to y1.
+function ringWall(m0, m1, y0, y1, mat) {
+  const sh = rrPath(new THREE.Shape(), m1); sh.holes.push(rrPath(new THREE.Path(), m0));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, curveSegments: 28 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = Math.PI / 2; mesh.position.y = y1;   // shape (x, y) -> world (x, z); extrude goes down from y1
+  return mesh;
+}
+function perimeter(m, stepLen) {
+  const L = RK.l - CX - m, Rr = RK.r - CX + m, T = RK.t - CY - m, B = RK.b - CY + m, R = RK.R + m, pts = [];
+  const line = (x0, z0, x1, z1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / stepLen)); for (let i = 0; i < n; i++) pts.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n]); };
+  const arc = (cx, cz, a0) => { const n = Math.max(1, Math.round(R * Math.PI / 2 / stepLen)); for (let i = 0; i < n; i++) { const a = a0 + Math.PI / 2 * i / n; pts.push([cx + Math.cos(a) * R, cz + Math.sin(a) * R]); } };
+  line(L + R, T, Rr - R, T); arc(Rr - R, T + R, -Math.PI / 2);
+  line(Rr, T + R, Rr, B - R); arc(Rr - R, B - R, 0);
+  line(Rr - R, B, L + R, B); arc(L + R, B - R, Math.PI / 2);
+  line(L, B - R, L, T + R); arc(L + R, T + R, Math.PI);
+  return pts;
+}
+
+const std = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.6, metalness: 0.05 }, extra || {}));
+const HAS3D = !!window.THREE;
+const UP = HAS3D ? new THREE.Vector3(0, 1, 0) : null, _v = HAS3D ? new THREE.Vector3() : null;
+// Stretch a unit-length (along y) mesh between two local points a and b.
+function setBetween(mesh, a, b) {
+  _v.subVectors(b, a); const len = _v.length() || 0.001;
+  mesh.position.copy(a).addScaledVector(_v, 0.5);
+  mesh.quaternion.setFromUnitVectors(UP, _v.normalize());
+  mesh.scale.set(1, len, 1);
+}
+const texCache = {};
+function textMat(text, color) {
+  const key = text + color; if (texCache[key]) return texCache[key];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.font = '900 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 8; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.strokeText(text, 128, 34);
+  g.fillStyle = color; g.fillText(text, 128, 34);
+  const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true });
+  return (texCache[key] = m);
+}
+function numberTex(num, fg) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
+  g.font = '800 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = fg; g.fillText(String(num), 32, 35);
+  return new THREE.CanvasTexture(c);
+}
+const flatMat = {};
+const basic = c => flatMat[c] || (flatMat[c] = new THREE.MeshBasicMaterial({ color: c }));
+
+function buildSkaterMesh(team, idx) {
+  const T = TEAM[team];
+  const outer = new THREE.Group(), inner = new THREE.Group(), rig = new THREE.Group();
+  outer.add(inner); inner.add(rig);
+  const jersey = std(T.color), dark = std(T.dark), pants = std('#1e293b'), skin = std('#f1c9a5');
+  const cast = m => { m.castShadow = true; return m; };
+  // legs (swing while skating)
+  const legs = [];
+  for (const side of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(0, 15, side * 4.5);
+    const leg = cast(new THREE.Mesh(new THREE.BoxGeometry(5.5, 14, 5.5), pants)); leg.position.y = -7; hip.add(leg);
+    const skate = cast(new THREE.Mesh(new THREE.BoxGeometry(11, 3, 4.5), std('#0f172a'))); skate.position.set(1.5, -14, 0); hip.add(skate);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(12, 1, 1), std('#cbd5e1', { metalness: 0.8, roughness: 0.2 })); blade.position.set(1.5, -15.8, 0); hip.add(blade);
+    inner.add(hip); legs.push(hip);
   }
-  if (s.stunT > 0) ctx.globalAlpha = 0.7;
-  // stick
-  const reach = s.r + P_R + 4 + (s.pokeT > 0 ? 12 : 0);
-  const hx = s.x + px * 7 + fx * 4, hy = s.y + py * 7 + fy * 4;
-  const bx = s.x + fx * reach + px * 3, by = s.y + fy * reach + py * 3;
-  ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(bx, by); ctx.stroke();
-  ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - px * 7, by - py * 7); ctx.stroke();
   // body
-  circle(s.x, s.y, s.r, T.color, T.dark, 2);
-  circle(s.x + fx * 4, s.y + fy * 4, 6, T.dark);
-  ctx.fillStyle = '#fff'; ctx.font = '700 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(String(s.num), s.x - fx * 3, s.y - fy * 3 + 0.5);
-  ctx.globalAlpha = 1;
-  // dazed stars after a check
-  if (s.stunT > 0) {
-    const t0 = performance.now() / 140;
-    for (let i = 0; i < 3; i++) {
-      const a = t0 + i * 2.094;
-      star(s.x + Math.cos(a) * 13, s.y - s.r - 4 + Math.sin(a) * 4, 4, '#facc15');
-    }
+  const torso = cast(new THREE.Mesh(new THREE.CylinderGeometry(9.5, 8, 17, 14), jersey)); torso.position.y = 24; rig.add(torso);
+  const shoulders = cast(new THREE.Mesh(new THREE.SphereGeometry(10, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), jersey)); shoulders.scale.set(1, 0.45, 1.1); shoulders.position.y = 32; rig.add(shoulders);
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(9.1, 8.7, 2.5, 14), std('#ffffff')); stripe.position.y = 20; rig.add(stripe);
+  const num = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), new THREE.MeshBasicMaterial({ map: numberTex([[9, 17], [8, 22]][team][idx], '#ffffff'), transparent: true }));
+  num.position.set(-9.6, 25, 0); num.rotation.y = -Math.PI / 2; rig.add(num);
+  const head = cast(new THREE.Mesh(new THREE.SphereGeometry(6.5, 16, 12), skin)); head.position.y = 40; rig.add(head);
+  const helmet = cast(new THREE.Mesh(new THREE.SphereGeometry(7.2, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), dark)); helmet.position.y = 40.5; helmet.rotation.z = 0.25; rig.add(helmet);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.5, 10), new THREE.MeshStandardMaterial({ color: '#94a3b8', transparent: true, opacity: 0.6, metalness: 0.6, roughness: 0.1 })); visor.position.set(6.4, 41, 0); rig.add(visor);
+  // arms reach toward the stick
+  const armMat = jersey;
+  const armL = cast(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.4, 1, 8), armMat));
+  const armR = cast(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.4, 1, 8), armMat));
+  inner.add(armL, armR);
+  // stick (shaft + blade), positioned each frame
+  const stickMat = std('#5b3a1e'), tape = std('#111827');
+  const shaft = cast(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1, 6), stickMat));
+  const blade = cast(new THREE.Mesh(new THREE.BoxGeometry(1.4, 1, 4), tape));
+  inner.add(shaft, blade);
+  // selection ring + direction arrow on the ice
+  const ringMat = new THREE.MeshBasicMaterial({ color: '#eab308', transparent: true, opacity: 0.95 });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(19, 22.5, 40), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.6;
+  const tri = new THREE.Shape(); tri.moveTo(31, 0); tri.lineTo(24, 5); tri.lineTo(24, -5); tri.lineTo(31, 0);
+  const arrow = new THREE.Mesh(new THREE.ShapeGeometry(tri), ringMat); arrow.rotation.x = -Math.PI / 2; arrow.position.y = 0.6;
+  inner.add(ring, arrow);
+  // label & charge bar (sprites stay facing the camera)
+  const label = new THREE.Sprite(textMat('YOU', '#0f172a')); label.scale.set(56, 14, 1); label.position.y = 70; label.renderOrder = 10;
+  const barBg = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#0f172a', opacity: 0.55, transparent: true, depthTest: false }));
+  barBg.center.set(0, 0.5); barBg.scale.set(32, 4, 1); barBg.position.set(-16, 57, 0); barBg.renderOrder = 10;
+  const barFill = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#22c55e', depthTest: false }));
+  barFill.center.set(0, 0.5); barFill.scale.set(0.01, 4, 1); barFill.position.set(-16, 57, 0); barFill.renderOrder = 11;
+  outer.add(label, barBg, barFill);
+  // dazed stars
+  const stars = new THREE.Group(); stars.position.y = 50;
+  for (let i = 0; i < 3; i++) {
+    const st = new THREE.Mesh(new THREE.OctahedronGeometry(2.6), new THREE.MeshBasicMaterial({ color: '#facc15' }));
+    st.position.set(Math.cos(i * 2.094) * 11, 0, Math.sin(i * 2.094) * 11); stars.add(st);
   }
-  if (hum) {
-    const lbl = G.mode === '2p' ? (s.team === 0 ? 'P1' : 'P2') : 'YOU';
-    ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = '#0f172a';
-    ctx.fillText(lbl, s.x, s.y - s.r - (s.stunT > 0 ? 20 : 14));
-    if (s.charging) {
-      const w = 30, x = s.x - w / 2, y = s.y + s.r + 9;
-      ctx.fillStyle = 'rgba(15,23,42,.35)'; ctx.fillRect(x, y, w, 5);
-      ctx.fillStyle = s.charge > 0.85 ? '#dc2626' : s.charge > 0.5 ? '#f59e0b' : '#22c55e';
-      ctx.fillRect(x, y, w * s.charge, 5);
-    }
-  }
+  outer.add(stars);
+  scene.add(outer);
+  return { outer, inner, rig, legs, armL, armR, shaft, blade, ring, ringMat, arrow, label, barBg, barFill, stars, phase: Math.random() * 6 };
 }
-function star(x, y, r, col) {
-  ctx.beginPath();
+function buildGoalieMesh(team) {
+  const T = TEAM[team];
+  const outer = new THREE.Group(), inner = new THREE.Group(); outer.add(inner);
+  const body = std(T.color), dark = std(T.dark), white = std('#f1f5f9');
+  const cast = m => { m.castShadow = true; return m; };
+  for (const side of [-1, 1]) {
+    const pad = cast(new THREE.Mesh(new THREE.BoxGeometry(7, 20, 9), white)); pad.position.set(3, 10, side * 7); inner.add(pad);
+    const padStripe = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.5, 9.2), dark); padStripe.position.set(3, 12, side * 7); inner.add(padStripe);
+  }
+  const torso = cast(new THREE.Mesh(new THREE.BoxGeometry(14, 20, 26), body)); torso.position.y = 30; inner.add(torso);
+  const chest = cast(new THREE.Mesh(new THREE.BoxGeometry(3, 14, 22), dark)); chest.position.set(7, 31, 0); inner.add(chest);
+  const head = cast(new THREE.Mesh(new THREE.SphereGeometry(7.5, 16, 12), white)); head.position.y = 46; inner.add(head);
+  const cage = new THREE.Mesh(new THREE.SphereGeometry(7.8, 12, 8, -Math.PI / 3, Math.PI * 2 / 3, Math.PI * 0.25, Math.PI * 0.5), new THREE.MeshBasicMaterial({ color: '#334155', wireframe: true })); cage.position.y = 46; inner.add(cage);
+  const glove = cast(new THREE.Mesh(new THREE.BoxGeometry(9, 10, 7), dark)); glove.position.set(5, 28, -17); inner.add(glove);
+  const blocker = cast(new THREE.Mesh(new THREE.BoxGeometry(4, 12, 9), white)); blocker.position.set(5, 26, 17); inner.add(blocker);
+  const stick = new THREE.Mesh(new THREE.BoxGeometry(3, 1.5, 16), std('#5b3a1e')); stick.position.set(14, 1, 6); inner.add(stick);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1, 6), std('#5b3a1e'));
+  setBetween(shaft, new THREE.Vector3(14, 1, 12), new THREE.Vector3(6, 26, 17)); inner.add(shaft);
+  inner.rotation.y = team === 0 ? 0 : Math.PI;
+  scene.add(outer);
+  return { outer, inner, body };
+}
+function buildNet(k) {
+  const g = new THREE.Group();
+  const [x0, x1] = netRect(k), back = k === 0 ? x0 : x1, front = k === 0 ? x1 : x0;
+  const z0 = wz(MOUTH[0]), z1 = wz(MOUTH[1]);
+  const red = std('#dc2626', { metalness: 0.4, roughness: 0.35 });
+  const post = (a, b) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 1, 10), red); setBetween(m, a, b); m.castShadow = true; g.add(m); };
+  const V = (x, y, z) => new THREE.Vector3(wx(x), y, z);
+  post(V(front, 0, z0), V(front, NET_H, z0)); post(V(front, 0, z1), V(front, NET_H, z1));
+  post(V(front, NET_H, z0), V(front, NET_H, z1));
+  post(V(front, NET_H, z0), V(back, NET_H * 0.55, z0)); post(V(front, NET_H, z1), V(back, NET_H * 0.55, z1));
+  post(V(back, NET_H * 0.55, z0), V(back, 0, z0)); post(V(back, NET_H * 0.55, z1), V(back, 0, z1));
+  post(V(front, 0.8, z0), V(back, 0.8, z0)); post(V(front, 0.8, z1), V(back, 0.8, z1)); post(V(back, 0.8, z0), V(back, 0.8, z1));
+  // mesh panels
+  const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d');
+  q.strokeStyle = 'rgba(255,255,255,.95)'; q.lineWidth = 2;
+  for (let i = 0; i <= 64; i += 8) { q.beginPath(); q.moveTo(i, 0); q.lineTo(i, 64); q.moveTo(0, i); q.lineTo(64, i); q.stroke(); }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  const netMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.9 });
+  const panel = (pts, rx, ry) => {
+    const geo = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p)));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, rx, 0, rx, ry, 0, ry], 2));
+    g.add(new THREE.Mesh(geo, netMat));
+  };
+  const f = wx(front), b = wx(back), hb = NET_H * 0.55;
+  panel([[f, NET_H, z0], [f, NET_H, z1], [b, hb, z1], [b, hb, z0]], 8, 3);   // roof
+  panel([[b, 0, z0], [b, 0, z1], [b, hb, z1], [b, hb, z0]], 8, 2);           // back
+  for (const z of [z0, z1]) panel([[f, 0, z], [b, 0, z], [b, hb, z], [f, NET_H, z]], 3, 3); // sides
+  scene.add(g);
+}
+
+function init3D() {
+  const cv = $('cv');
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0b1220');
+  scene.fog = new THREE.Fog('#0b1220', 900, 2200);
+  camera = new THREE.PerspectiveCamera(40, 16 / 9, 5, 4000);
+  camera.position.set(0, 600, 900); camLook.set(0, 0, 0);
+
+  // lights
+  scene.add(new THREE.HemisphereLight('#ffffff', '#1e293b', 0.75));
+  const sun = new THREE.DirectionalLight('#ffffff', 0.75);
+  sun.position.set(150, 700, 260); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -560, right: 560, top: 330, bottom: -330, near: 100, far: 1500 });
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.radius = 3;
+  scene.add(sun);
+
+  // ice with painted markings
+  const tc = document.createElement('canvas'); tc.width = 2000; tc.height = 1040;
+  ctx = tc.getContext('2d'); ctx.setTransform(2, 0, 0, 2, 0, 0); drawRink();
+  const iceTex = new THREE.CanvasTexture(tc); iceTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const ice = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: iceTex, roughness: 0.28, metalness: 0.05 }));
+  ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true; scene.add(ice);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), std('#0f172a')); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.5; scene.add(floor);
+
+  // boards, kickplate, glass
+  scene.add(ringWall(0, 10, 0, 24, std('#f8fafc', { roughness: 0.4 })));
+  scene.add(ringWall(-0.3, 10.3, 0, 4, std('#facc15')));
+  scene.add(ringWall(-0.3, 10.3, 22, 25, std('#1e3a8a')));
+  scene.add(ringWall(3, 5, 25, 72, new THREE.MeshStandardMaterial({ color: '#bfdbfe', transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.3, depthWrite: false })));
+
+  // stands + crowd
+  const rows = 7, seats = [];
+  for (let r = 0; r < rows; r++) {
+    const m0 = 14 + r * 18, h = 14 + r * 13;
+    scene.add(ringWall(m0, m0 + 18, -1, h, std(r % 2 ? '#1b2436' : '#1f2a3f')));
+    for (const [x, z] of perimeter(m0 + 9, 11)) if (Math.random() < 0.85) seats.push([x, h, z]);
+  }
+  const palette = ['#e23d3d', '#e23d3d', '#2f6fe4', '#2f6fe4', '#f8fafc', '#facc15', '#334155', '#64748b', '#f97316', '#22c55e'];
+  const crowd = new THREE.InstancedMesh(new THREE.BoxGeometry(7, 13, 7), new THREE.MeshStandardMaterial({ roughness: 0.9 }), seats.length);
+  const mtx = new THREE.Matrix4(), col = new THREE.Color();
+  seats.forEach(([x, h, z], i) => {
+    mtx.makeTranslation(x, h + 6.5, z); crowd.setMatrixAt(i, mtx);
+    crowd.setColorAt(i, col.set(palette[(Math.random() * palette.length) | 0]));
+    M.crowdBase.push([x, h + 6.5, z, Math.random() * 6]);
+  });
+  scene.add(crowd); M.crowd = crowd;
+
+  // nets
+  buildNet(0); buildNet(1);
+
+  // players & puck
+  for (let t = 0; t < 2; t++) for (let i = 0; i < 2; i++) M.skaters[t].push(buildSkaterMesh(t, i));
+  M.goalies = [buildGoalieMesh(0), buildGoalieMesh(1)];
+  const puck = new THREE.Mesh(new THREE.CylinderGeometry(P_R, P_R, 3, 20), std('#0b0f19', { roughness: 0.4 }));
+  puck.castShadow = true; scene.add(puck); M.puck = puck;
   for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
-    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(P_R * 0.8, P_R * 0.8, 1, 12), new THREE.MeshBasicMaterial({ color: '#0f172a', transparent: true, opacity: 0.1 }));
+    m.visible = false; scene.add(m); M.trail.push(m);
   }
-  ctx.closePath(); ctx.fillStyle = col; ctx.fill();
-  ctx.strokeStyle = '#a16207'; ctx.lineWidth = 0.8; ctx.stroke();
+  setActorsVisible(false);
 }
-function drawGoalie(g) {
-  const T = TEAM[g.team];
-  ctx.fillStyle = 'rgba(15,23,42,.18)'; roundRect(g.x - 9 + 2, g.y - 19 + 3, 18, 38, 7); ctx.fill();
-  ctx.fillStyle = g.flash > 0 ? '#fff' : T.color; roundRect(g.x - 9, g.y - 19, 18, 38, 7); ctx.fill();
-  ctx.strokeStyle = T.dark; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(g.x - 8, g.y - 11, 16, 3); ctx.fillRect(g.x - 8, g.y + 8, 16, 3);
-  circle(g.x + dir(g.team) * 2, g.y, 7, '#e2e8f0', T.dark, 1.5);
-  ctx.fillStyle = T.dark; ctx.font = '700 8px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(String(g.num), g.x + dir(g.team) * 2, g.y + 0.5);
+function setActorsVisible(v) {
+  for (const t of M.skaters) for (const m of t) m.outer.visible = v;
+  for (const g of M.goalies) g.outer.visible = v;
+  M.puck.visible = v;
 }
-function roundRect(x, y, w, h, r) {
-  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-}
-function drawPuck() {
-  const p = G.puck;
-  p.trail.forEach((t, i) => circle(t.x, t.y, P_R * (0.4 + i / 20), `rgba(15,23,42,${0.04 + i * 0.02})`));
-  circle(p.x + 1.5, p.y + 2, P_R, 'rgba(15,23,42,.25)');
-  circle(p.x, p.y, P_R, '#111827', '#000', 1);
-  circle(p.x - 1.5, p.y - 1.5, 2, 'rgba(255,255,255,.35)');
-}
-function drawParts() {
-  for (const q of G.parts) {
-    const a = clamp(q.life / q.max, 0, 1);
-    ctx.globalAlpha = a;
-    if (q.text) {
-      ctx.font = '900 18px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.strokeText(q.text, q.x, q.y);
-      ctx.fillStyle = q.color; ctx.fillText(q.text, q.x, q.y);
-    } else {
-      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.spin + q.life * 8);
-      ctx.fillStyle = q.color; ctx.fillRect(-q.size, -q.size / 2, q.size * 2, q.size);
-      ctx.restore();
-    }
+
+const _a = HAS3D ? new THREE.Vector3() : null, _b = HAS3D ? new THREE.Vector3() : null, _c = HAS3D ? new THREE.Vector3() : null;
+function syncSkater(m, s, dt, now) {
+  const hum = G.human[s.team] && G.sel[s.team] === s;
+  m.outer.position.set(wx(s.x), 0, wz(s.y));
+  m.inner.rotation.y = Math.atan2(-s.fy, s.fx);
+  const sp = Math.hypot(s.vx, s.vy);
+  m.phase += sp * dt * 0.045;
+  const sw = Math.min(1, sp / 140) * 0.55;
+  m.legs[0].rotation.z = Math.sin(m.phase) * sw; m.legs[1].rotation.z = -Math.sin(m.phase) * sw;
+  m.rig.rotation.z = -Math.min(0.32, sp / MAX_SPD * 0.28) + (s.charging ? s.charge * 0.25 : 0) - (s.pokeT > 0 ? 0.3 : 0);
+  m.rig.rotation.x = s.stunT > 0 ? Math.sin(now * 0.025) * 0.35 : 0;
+  m.rig.position.y = s.stunT > 0 ? -3 : 0;
+  // stick: hands near the chest, blade on the ice in front. Charging winds the blade back and up.
+  const reach = s.r + P_R + 4 + (s.pokeT > 0 ? 12 : 0) - s.charge * 26;
+  _a.set(4, 27, 7);                                   // top hand
+  _b.set(reach, 1.2 + s.charge * 18, 3);              // blade heel
+  _c.set(reach, 1.2 + s.charge * 18, -3);             // blade toe
+  setBetween(m.shaft, _a.clone().add(_v.set(-4, 6, 0)), _b);
+  setBetween(m.blade, _b, _c); m.blade.rotation.set(Math.PI / 2, 0, 0); m.blade.scale.set(1, 6, 1); m.blade.position.copy(_b).add(_c).multiplyScalar(0.5);
+  setBetween(m.armL, _v.set(0, 31, 8), _a);
+  setBetween(m.armR, _c.set(0, 31, -8), _b.clone().lerp(_a, 0.55));
+  // human marker
+  m.ring.visible = m.arrow.visible = hum;
+  m.label.visible = hum;
+  if (hum) {
+    const col = G.mode === '2p' && s.team === 1 ? '#06b6d4' : '#eab308';
+    m.ringMat.color.set(col);
+    m.label.material = textMat(G.mode === '2p' ? (s.team === 0 ? 'P1' : 'P2') : 'YOU', col);
   }
-  ctx.globalAlpha = 1;
+  m.barBg.visible = m.barFill.visible = hum && s.charging;
+  if (s.charging) {
+    m.barFill.scale.x = Math.max(0.01, 32 * s.charge);
+    m.barFill.material.color.set(s.charge > 0.85 ? '#dc2626' : s.charge > 0.5 ? '#f59e0b' : '#22c55e');
+  }
+  m.stars.visible = s.stunT > 0;
+  if (s.stunT > 0) m.stars.rotation.y = now * 0.008;
 }
-function drawBanner() {
-  if (!G.banner) return;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (G.state === 'goal') {
-    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(0, CY - 70, W, 120);
-    ctx.font = '900 84px system-ui, sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = '#fff';
-    ctx.strokeText(G.banner, CX, CY - 14); ctx.fillStyle = G.bannerColor; ctx.fillText(G.banner, CX, CY - 14);
-    ctx.font = '700 20px system-ui, sans-serif'; ctx.fillStyle = '#0f172a'; ctx.fillText(G.bannerSub, CX, CY + 36);
+function syncGoalie(m, g) {
+  m.outer.position.set(wx(g.x), 0, wz(g.y));
+  m.body.emissive.set(g.flash > 0 ? '#666666' : '#000000');
+  m.inner.position.y = g.flash > 0 ? 1.5 : 0;
+}
+
+function updateCamera(dt, now) {
+  const k = Math.min(1, dt * 3.5);
+  const target = _a, look = _b;
+  if (G.state === 'menu' || !G.puck) {
+    const a = now * 0.00012;
+    target.set(Math.sin(a) * 820, 420, Math.cos(a) * 640); look.set(0, 0, 0);
   } else {
-    const big = G.state === 'inter';
-    ctx.font = `800 ${big ? 34 : 22}px system-ui, sans-serif`;
-    const y = big ? CY - 10 : 70;
-    const w = ctx.measureText(G.banner).width + 40;
-    ctx.fillStyle = 'rgba(15,23,42,.82)'; roundRect(CX - w / 2, y - (big ? 28 : 19), w, big ? 56 : 38, 10); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(G.banner, CX, y + 1);
-    if (G.bannerSub) { ctx.font = '600 16px system-ui, sans-serif'; ctx.fillStyle = '#0f172a'; ctx.fillText(G.bannerSub, CX, y + 48); }
+    const p = G.puck, px = wx(p.x), pz = wz(p.y);
+    if (camMode === 0) { const tx = clamp(px * 0.75, -300, 300); target.set(tx, 290, 420); look.set(tx, 0, clamp(pz * 0.2, -40, 40) - 15); }
+    else if (camMode === 1) { const tx = clamp(px, -380, 380), tz = clamp(pz, -110, 110); target.set(tx, 185, tz + 270); look.set(tx, 10, tz - 15); }
+    else { target.set(0, 760, 360); look.set(0, 0, 25); }
   }
+  camera.position.lerp(target, k);
+  camLook.lerp(look, k);
+  camera.lookAt(camLook);
+  if (G.shake) { camera.position.x += rnd(-1, 1) * G.shake; camera.position.y += rnd(-1, 1) * G.shake * 0.6; }
 }
-function render() {
-  const sx = G.shake ? rnd(-1, 1) * G.shake : 0, sy = G.shake ? rnd(-1, 1) * G.shake : 0;
-  ctx.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
-  drawRink();
-  if (!G.puck) { drawNets(); return; }
-  drawNets();
-  for (const g of G.goalies) drawGoalie(g);
-  drawPuck();
-  for (const s of G.players) if (!s.goalie) drawSkater(s);
-  if (G.puck.carrier) { // redraw puck on top of the stick
-    circle(G.puck.x, G.puck.y, P_R, '#111827', '#000', 1);
+
+const partGeo = window.THREE ? new THREE.BoxGeometry(1, 1, 1) : null;
+let crowdJumping = false;
+function render3D(dt) {
+  const now = performance.now();
+  const live = !!G.puck && G.state !== 'menu';
+  setActorsVisible(live);
+  if (live) {
+    for (let t = 0; t < 2; t++) G.skaters[t].forEach((s, i) => syncSkater(M.skaters[t][i], s, dt, now));
+    G.goalies.forEach((g, i) => syncGoalie(M.goalies[i], g));
+    const p = G.puck;
+    const lift = !p.carrier && Math.hypot(p.vx, p.vy) > 700 ? 3 : 0;   // hard shots fly a little
+    M.puck.position.set(wx(p.x), 1.5 + lift, wz(p.y));
+    M.trail.forEach((m, i) => {
+      const t = p.trail[i];
+      m.visible = !!t;
+      if (t) { m.position.set(wx(t.x), 0.8, wz(t.y)); m.material.opacity = 0.05 + i * 0.025; }
+    });
   }
-  drawParts();
-  drawBanner();
+  // particles
+  for (const q of G.parts) {
+    if (!q.mesh) {
+      q.mesh = q.text ? new THREE.Sprite(textMat(q.text, q.color)) : new THREE.Mesh(partGeo, basic(q.color));
+      if (q.text) { q.mesh.scale.set(72, 18, 1); q.mesh.renderOrder = 12; }
+      scene.add(q.mesh);
+    }
+    const a = clamp(q.life / q.max, 0, 1);
+    q.mesh.position.set(wx(q.x), q.h, wz(q.y));
+    if (q.text) q.mesh.material.opacity = Math.min(1, a * 2);
+    else { const s = q.size * (0.4 + a * 0.6); q.mesh.scale.set(s * 2, s * 0.4, s); q.mesh.rotation.set(q.spin + q.life * 7, q.spin * 2, q.life * 5); }
+  }
+  // crowd jumps after goals
+  if (G.state === 'goal' || crowdJumping) {
+    const jump = G.state === 'goal', mtx = new THREE.Matrix4();
+    M.crowdBase.forEach(([x, y, z, ph], i) => {
+      mtx.makeTranslation(x, y + (jump ? Math.max(0, Math.sin(now * 0.018 + ph)) * 7 : 0), z);
+      M.crowd.setMatrixAt(i, mtx);
+    });
+    M.crowd.instanceMatrix.needsUpdate = true;
+    crowdJumping = jump;
+  }
+  updateCamera(dt, now);
+  renderer.render(scene, camera);
+  updateBanner();
+}
+
+let bannerKey = '';
+function updateBanner() {
+  const st = G.state === 'paused' ? G.prevState : G.state;
+  const key = [G.banner, G.bannerSub, st, G.bannerColor].join('|');
+  if (key === bannerKey) return; bannerKey = key;
+  const el = $('banner');
+  if (!G.banner || G.state === 'menu') { el.className = 'banner hidden'; return; }
+  el.className = 'banner ' + (st === 'goal' ? 'goal' : st === 'inter' ? 'inter' : 'small');
+  $('bm').textContent = G.banner; $('bs').textContent = G.bannerSub;
+  $('bm').style.color = st === 'goal' ? G.bannerColor : '';
+}
+function setCam(m) {
+  camMode = m; try { localStorage.setItem('puckBrawlsCam', m); } catch (e) {}
+  $('camBtn').innerHTML = `Camera: ${CAMS[m]} <kbd>C</kbd>`;
+}
+
+function resize() {
+  const st = $('stage');
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setSize(st.clientWidth, st.clientHeight, false);
+  camera.aspect = st.clientWidth / Math.max(1, st.clientHeight); camera.updateProjectionMatrix();
 }
 
 // ---------- HUD & UI ----------
@@ -968,14 +1224,14 @@ function updateMenuText() {
       `<div><b>Shoot</b>Hold ${K('Space')} or ${K('F')} to power up, release to fire</div>` +
       `<div><b>Pass / switch skater</b>${K('G')}</div>` +
       `<div><b>Steal / check</b>${K('Shift')} — next to the puck it steals; lunge into anyone to knock them down</div>` +
-      `<div><b>Pause</b>${K('P')} / ${K('Esc')}</div><div><b>Sound</b>${K('M')}</div>`;
-    $('hint').innerHTML = `Skate ${K('WASD')}/${K('Arrows')} · Shoot ${K('Space')} (hold) · Pass/switch ${K('G')} · Steal/check ${K('Shift')} · Pause ${K('P')} · Sound ${K('M')}`;
+      `<div><b>Camera</b>${K('C')} — broadcast, close or overhead</div><div><b>Pause / sound</b>${K('P')} / ${K('M')}</div>`;
+    $('hint').innerHTML = `Skate ${K('WASD')}/${K('Arrows')} · Shoot ${K('Space')} (hold) · Pass/switch ${K('G')} · Steal/check ${K('Shift')} · Camera ${K('C')} · Pause ${K('P')} · Sound ${K('M')}`;
   } else {
     $('keysBox').innerHTML =
       `<div><b style="color:#f87171">Red — P1</b>Skate ${K('W')}${K('A')}${K('S')}${K('D')}<br>Shoot ${K('F')} or ${K('Space')} (hold)<br>Pass / switch ${K('G')}<br>Steal / check ${K('L-Shift')}</div>` +
       `<div><b style="color:#60a5fa">Blue — P2</b>Skate arrow keys<br>Shoot ${K('Enter')} or ${K('.')} (hold)<br>Pass / switch ${K('/')} or ${K('R-Ctrl')}<br>Steal / check ${K('R-Shift')}</div>` +
-      `<div><b>Pause</b>${K('P')} / ${K('Esc')}</div><div><b>Sound</b>${K('M')}</div>`;
-    $('hint').innerHTML = `P1 ${K('WASD')} shoot ${K('F')} pass ${K('G')} check ${K('L-Shift')} · P2 ${K('Arrows')} shoot ${K('Enter')} pass ${K('/')} check ${K('R-Shift')} · Pause ${K('P')} · Sound ${K('M')}`;
+      `<div><b>Camera</b>${K('C')}</div><div><b>Pause / sound</b>${K('P')} / ${K('M')}</div>`;
+    $('hint').innerHTML = `P1 ${K('WASD')} shoot ${K('F')} pass ${K('G')} check ${K('L-Shift')} · P2 ${K('Arrows')} shoot ${K('Enter')} pass ${K('/')} check ${K('R-Shift')} · Camera ${K('C')} · Pause ${K('P')}`;
   }
 }
 function startGame() {
@@ -988,7 +1244,7 @@ function togglePause() {
   if (G.state === 'paused') { G.state = G.prevState; hideAll(); lastT = performance.now(); }
   else if (['play', 'faceoff', 'goal', 'inter'].includes(G.state)) { G.prevState = G.state; G.state = 'paused'; keys.clear(); show('pause'); }
 }
-function toMenu() { G.state = 'menu'; showRecord(); show('menu'); }
+function toMenu() { G.state = 'menu'; G.banner = ''; clearParts(); showRecord(); show('menu'); }
 
 let acc = 0, lastT = 0;
 function frame(t) {
@@ -998,14 +1254,19 @@ function frame(t) {
     while (acc >= STEP) { step(STEP); acc -= STEP; }
   }
   if (G.state !== 'paused') updateParts(dt);
-  render(); updateHUD();
+  render3D(G.state === 'paused' ? 0 : dt); updateHUD();
   requestAnimationFrame(frame);
 }
 
 function boot() {
-  cv = $('cv'); ctx = cv.getContext('2d');
+  if (!window.THREE) {
+    $('cv').insertAdjacentHTML('afterend', '<div class="err">The 3D engine couldn\'t load. Check your internet connection and refresh the page.</div>');
+    return;
+  }
+  init3D();
   resize(); window.addEventListener('resize', resize);
   if (window.ResizeObserver) new ResizeObserver(resize).observe($('stage'));
+  setCam(camMode);
   document.querySelectorAll('.opt-row').forEach(row => {
     row.addEventListener('click', e => {
       const b = e.target.closest('.opt'); if (!b) return;
@@ -1024,9 +1285,11 @@ function boot() {
   $('codeBtn').onclick = openCode;
   $('codeClose').onclick = closeCode;
   $('copyBtn').onclick = copyCode;
+  $('camBtn').onclick = e => { setCam((camMode + 1) % CAMS.length); e.currentTarget.blur(); };
   window.addEventListener('keydown', e => {
     const code = e.code;
     if (codeOpen) { if (code === 'Escape') { e.preventDefault(); closeCode(); } return; }
+    if (code === 'KeyC') { setCam((camMode + 1) % CAMS.length); return; }
     if (G.state === 'menu' || G.state === 'over') {
       if (code === 'Enter' || code === 'NumpadEnter') { e.preventDefault(); startGame(); }
       return;
@@ -1047,7 +1310,7 @@ function boot() {
   updateMenuText(); updateHUD();
   requestAnimationFrame(t => { lastT = t; frame(t); });
 }
-window.__puckBrawls = { G, step, newGame };
+window.__puckBrawls = { G, step, newGame, setCam, render3D };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
