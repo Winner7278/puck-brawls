@@ -45,7 +45,6 @@ kbd{display:inline-block;background:#0b1220;border:1px solid #2a3a5e;border-bott
 .btns{display:flex;gap:8px}
 .btns .go{margin-bottom:0}
 .record{font-size:12px;color:var(--muted);margin:-6px 0 12px}
-#codeText{width:100%;height:min(52vh,420px);background:#0b1220;color:#cbd5e1;border:1px solid #2a3a5e;border-radius:8px;padding:10px;font:12px/1.45 ui-monospace,Menlo,monospace;resize:vertical;white-space:pre}
 .banner{position:absolute;left:0;right:0;z-index:2;pointer-events:none;text-align:center}
 .banner .bs:empty{display:none}
 .banner.goal{top:26%}
@@ -108,17 +107,8 @@ kbd{display:inline-block;background:#0b1220;border:1px solid #2a3a5e;border-bott
           <button class="opt on" data-v="120">2 min</button>
           <button class="opt" data-v="180">3 min</button>
         </div>
-        <div class="btns" style="margin-bottom:14px"><button id="startBtn" class="go">Start game &nbsp;<kbd>Enter</kbd></button><button id="codeBtn" class="go alt" style="flex:0 0 auto;width:auto;padding:11px 18px">Code</button></div>
+        <div class="btns" style="margin-bottom:14px"><button id="startBtn" class="go">Start game &nbsp;<kbd>Enter</kbd></button></div>
         <div class="keys" id="keysBox"></div>
-      </div>
-    </div>
-
-    <div id="code" class="overlay hidden">
-      <div class="card" style="width:min(820px,96%)">
-        <h2>Game code</h2>
-        <p class="lead">This is the whole game in one file. Copy it, paste it into a new file named <b>puck-brawls.html</b>, and open that file in your browser (it needs internet to load the 3D engine).</p>
-        <textarea id="codeText" readonly spellcheck="false">Loading…</textarea>
-        <div class="btns" style="margin-top:12px"><button class="go" id="copyBtn">Copy code</button><button class="go alt" id="codeClose">Close</button></div>
       </div>
     </div>
 
@@ -159,7 +149,7 @@ const TEAM = [
   { name: 'RED',  color: '#e23d3d', dark: '#8f1d1d' },
   { name: 'BLUE', color: '#2f6fe4', dark: '#173d86' },
 ];
-const SK_R = 14, G_R = 17, P_R = 6;
+const SK_R = 14, G_R = 16, P_R = 6;   // goalies are a bit smaller so shots can find the corners
 const MAX_SPD = 255, ACCEL = 1100, GLIDE = 260;
 const STEP = 1 / 120;
 const STUN = 0.75;               // how long a checked skater is dazed (seconds)
@@ -447,14 +437,15 @@ function humanControl(s, dt) {
   }
 }
 
-// If a human shoots roughly at the net, nudge the shot toward the side the goalie isn't covering.
+// If a human shoots anywhere near the net, steer the shot into the corner the goalie isn't covering.
 function aimAssist(s) {
   const opp = GL[1 - s.team], g = G.goalies[1 - s.team];
   const tx = opp - s.x, ty = CY - s.y, d = Math.hypot(tx, ty) || 1;
-  if ((s.fx * tx + s.fy * ty) / d < 0.8 || d > 460) return [s.fx, s.fy];
-  const side = g.y < CY ? 1 : -1;
-  const ax = opp - s.x, ay = CY + side * 28 - s.y, L = Math.hypot(ax, ay) || 1;
-  return [s.fx * 0.25 + ax / L * 0.75, s.fy * 0.25 + ay / L * 0.75];
+  if ((s.fx * tx + s.fy * ty) / d < 0.65 || d > 500) return [s.fx, s.fy];   // not aiming at the net
+  // Open side: away from the goalie. If the goalie is centred, go far post (across the shooter's body).
+  const side = Math.abs(g.y - CY) > 5 ? (g.y < CY ? 1 : -1) : (s.y < CY ? 1 : -1);
+  const ax = opp - s.x, ay = CY + side * 30 - s.y, L = Math.hypot(ax, ay) || 1;
+  return [s.fx * 0.20 + ax / L * 0.8, s.fy * 0.20 + ay / L * 0.8];
 }
 function moveTo(s, tx, ty, max, dt, faceTarget) {
   tx = clamp(tx, RK.l + 30, RK.r - 30); ty = clamp(ty, RK.t + 30, RK.b - 30);
@@ -951,6 +942,7 @@ function buildGoalieMesh(team) {
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1, 6), std('#5b3a1e'));
   setBetween(shaft, new THREE.Vector3(14, 1, 12), new THREE.Vector3(6, 26, 17)); inner.add(shaft);
   inner.rotation.y = team === 0 ? 0 : Math.PI;
+  outer.scale.setScalar(G_R / 17);   // shrink the model to match the smaller goalie
   scene.add(outer);
   return { outer, inner, body };
 }
@@ -1197,27 +1189,8 @@ function updateHUD() {
   $('clock').textContent = `${m}:${String(s).padStart(2, '0')}`;
   $('period').textContent = per;
 }
-function show(id) { for (const k of ['menu', 'pause', 'over', 'code']) $(k).classList.toggle('hidden', k !== id); }
-function hideAll() { for (const k of ['menu', 'pause', 'over', 'code']) $(k).classList.add('hidden'); }
-let codeOpen = false, codeBack = 'menu';
-const SRC0 = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-async function loadSource() {
-  for (const u of ['index.html', location.href.split('#')[0]]) {
-    try { const r = await fetch(u); if (r.ok) { const t = await r.text(); if (t.includes('Puck Brawls')) return t; } } catch (e) {}
-  }
-  return SRC0;
-}
-function openCode() {
-  codeBack = G.state === 'paused' ? 'pause' : 'menu'; codeOpen = true; show('code');
-  const ta = $('codeText'); loadSource().then(t => { ta.value = t; ta.scrollTop = 0; });
-}
-function closeCode() { codeOpen = false; show(codeBack); }
-async function copyCode() {
-  const ta = $('codeText'), b = $('copyBtn');
-  try { await navigator.clipboard.writeText(ta.value); b.textContent = 'Copied!'; }
-  catch (e) { ta.focus(); ta.select(); try { document.execCommand('copy'); b.textContent = 'Copied!'; } catch (e2) { b.textContent = 'Press Ctrl/Cmd + C'; } }
-  setTimeout(() => { b.textContent = 'Copy code'; }, 1800);
-}
+function show(id) { for (const k of ['menu', 'pause', 'over']) $(k).classList.toggle('hidden', k !== id); }
+function hideAll() { for (const k of ['menu', 'pause', 'over']) $(k).classList.add('hidden'); }
 const K = s => `<kbd>${s}</kbd>`;
 function updateMenuText() {
   $('diffBox').classList.toggle('hidden', G.mode === '2p');
@@ -1288,13 +1261,9 @@ function boot() {
   $('menuBtn').onclick = toMenu;
   $('resumeBtn').onclick = togglePause;
   $('quitBtn').onclick = toMenu;
-  $('codeBtn').onclick = openCode;
-  $('codeClose').onclick = closeCode;
-  $('copyBtn').onclick = copyCode;
   $('camBtn').onclick = e => { setCam((camMode + 1) % CAMS.length); e.currentTarget.blur(); };
   window.addEventListener('keydown', e => {
     const code = e.code;
-    if (codeOpen) { if (code === 'Escape') { e.preventDefault(); closeCode(); } return; }
     if (code === 'KeyC') { setCam((camMode + 1) % CAMS.length); return; }
     if (G.state === 'menu' || G.state === 'over') {
       if (code === 'Enter' || code === 'NumpadEnter') { e.preventDefault(); startGame(); }
